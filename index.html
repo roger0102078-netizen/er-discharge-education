@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>急診出院後照護</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3F6F8;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#13232F}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{padding:20px 20px 16px;background:#0A5A78;color:#fff;display:flex;flex-direction:column;gap:6px}
+header h1{margin:0;font-size:22px;font-weight:700}
+header div{font-size:14px;line-height:1.5}
+main{padding:16px 20px 28px;display:flex;flex-direction:column;gap:14px}
+.card{padding:16px;border-radius:14px;background:#fff;border:1px solid #D5DDE3}
+.note{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #D5DDE3;font-size:14px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid button{min-height:44px;padding:6px 8px;border:1.5px solid #0A5A78;border-radius:10px;background:#fff;color:#0A5A78;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.grid button.on{background:#0A5A78;color:#fff}
+h2{margin:0 0 8px;font-size:19px}
+h3{margin:0 0 2px;font-size:16px;color:#0A5A78}
+.col{display:flex;flex-direction:column;gap:12px}
+.sec{display:flex;flex-direction:column;gap:6px}
+.ln{display:flex;gap:8px;font-size:15px;line-height:1.6}
+.ln i{flex:none;font-style:normal;font-weight:700}
+.box{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px}
+.box b.t{font-size:15px}
+.b119{background:#FDECEA;color:#5C1310}.b119 b.t{color:#8C1D18}
+.ber{background:#FFF1DB;color:#4A2600}.ber b.t{color:#6B3600}
+.bcl{background:#E6F0F4;color:#13232F}.bcl b.t{color:#0A4A63}
+.hint{padding:16px;border-radius:14px;background:#fff;border:1px dashed #8FA3B0;font-size:15px;color:#4A5B67;text-align:center}
+.foot{font-size:13px;line-height:1.5;color:#4A5B67}
+.sub{font-size:13px;line-height:1.5}
+h4{margin:6px 0 0;font-size:17px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>急診出院後照護</h1><div>選最接近您狀況的一項，看回家怎麼照顧、什麼情況要馬上回急診。</div></header>
+<main>
+<div class="note">需要回急診時，大多數情況<b>自行前往或請家人陪同</b>就可以。只有標示「立即撥打 119」的情況，才需要叫救護車。</div>
+<div class="grid" id="grid"></div>
+<div id="out"></div>
+<div class="foot">以上是一般原則，請以醫師這次的交代為準。</div>
+</main>
+</div>
+<script>
+var EDU = [
+{ id: 'fever', label: '發燒',
+intro: '發燒是身體在對抗感染，本身不會把腦袋燒壞。比體溫幾度更重要的，是精神、食慾和活動力有沒有變好。',
+sections: [
+{ title: '用藥', lines: ['退燒藥照藥袋的時間和劑量吃，兩次之間要隔夠時間，一天不要超過藥袋寫的次數。', '不要同時吃好幾種感冒藥或退燒藥，很多成分重複，容易吃過量。', '醫師有開抗生素的話，要照天數吃完，不要症狀好了就自己停。'] },
+{ title: '生活照顧', lines: ['多喝水。尿量正常、尿色淡黃，代表水分夠。', '發抖、怕冷時可以加件薄被；開始流汗、覺得熱時，就把衣服被子減少。', '溫水擦澡可以讓人舒服一點，不要用酒精或冰水擦身體。', '多休息，發燒期間先不要上班上課；咳嗽要戴口罩、勤洗手。'] },
+{ title: '居家觀察', lines: ['每 4 到 6 小時量一次體溫，記下時間、度數、有沒有吃退燒藥，回診時給醫師看。'] }
+],
+c119: ['叫不醒、意識不清', '抽搐', '嚴重呼吸困難、嘴唇發紫'],
+er: ['發燒超過 3 天還沒退，或退燒後又燒起來而且越來越不舒服', '精神越來越差、一直想睡', '呼吸變喘或胸痛', '皮膚出現紫斑，或紅疹用手壓也不會退色', '脖子僵硬、劇烈頭痛', '尿量明顯變少、嘴巴很乾、站起來就頭暈', '正在做化療、或長期吃類固醇或免疫抑制藥物的人，只要發燒就要回來'],
+clinic: ['照約定時間回診看檢查結果（例如血液或尿液培養）', '燒退了，但咳嗽、小便痛等症狀超過一週還沒好'] },
+
+{ id: 'abd', label: '腹痛',
+intro: '急診的檢查暫時沒有發現需要馬上開刀或住院的問題。但有些疾病（例如闌尾炎）早期不容易看出來，回家後要繼續觀察。',
+sections: [
+{ title: '用藥', lines: ['止痛藥、胃藥照藥袋吃，注意是飯前還是飯後。', '止痛藥不要自己加量，以免把病情變化蓋過去。'] },
+{ title: '飲食與生活', lines: ['前一兩天吃清淡、好消化的食物，少量多餐，例如稀飯、白吐司、蒸蛋。', '避開油炸、辛辣、甜食、酒、咖啡和濃茶。', '吃完不要馬上躺下，睡前 2 到 3 小時不要再吃東西。'] },
+{ title: '居家觀察', lines: ['留意痛的位置和程度（0 到 10 分）有沒有改變。', '有沒有發燒、嘔吐，排便和放屁是否正常。', '女性請留意月經有沒有延遲。'] }
+],
+c119: ['痛到冒冷汗、臉色蒼白、快要昏倒', '大量吐血或解出大量鮮血'],
+er: ['越來越痛，或痛的位置移到右下腹', '發燒、畏寒', '一直吐，吃不下也喝不下', '解黑便，或吐出咖啡色的東西', '肚子變硬、脹大，或走路、咳嗽、坐車顛簸就痛', '超過一天沒排便也沒放屁，肚子越來越脹', '可能懷孕，而且腹痛加劇或陰道出血', '皮膚或眼白變黃'],
+clinic: ['照醫師安排的時間回診看報告', '胃痛、脹氣反覆超過兩週，請到腸胃科門診'] },
+
+{ id: 'gi', label: '嘔吐腹瀉',
+intro: '大多是病毒引起，通常 2 到 3 天會慢慢好轉。最重要的是補充水分，避免脫水。',
+sections: [
+{ title: '用藥', lines: ['止吐藥照指示在飯前吃。', '有發燒或血便時，不要自己買止瀉藥吃。', '可以搭配益生菌。'] },
+{ title: '補充水分', lines: ['吐完先休息 30 分鐘到 1 小時，再從一小口水或口服電解質液開始，每 5 到 10 分鐘喝一點。', '不再吐之後，慢慢增加喝的量。'] },
+{ title: '飲食', lines: ['可以吃稀飯、白吐司、蘇打餅、香蕉、蒸蛋等清淡食物。', '先避開牛奶、油膩、生冷、甜食和果汁，等症狀好轉再慢慢恢復。'] },
+{ title: '避免傳染家人', lines: ['用肥皂勤洗手，酒精對部分腸胃炎病毒效果不好。', '嘔吐物和排泄物用稀釋漂白水清理。', '生病期間不要幫家人準備食物。'] },
+{ title: '居家觀察', lines: ['記下小便次數和顏色、腹瀉次數，以及有沒有血。'] }
+],
+c119: ['意識不清、叫不太醒'],
+er: ['喝什麼吐什麼，完全喝不下', '超過 8 小時沒有小便，或尿很少、顏色很深', '解血便或黑便', '高燒，或肚子劇痛', '頭暈、站起來就快昏倒、心跳很快', '腹瀉超過 3 天沒有改善', '長輩、嬰幼兒、孕婦，或有糖尿病、腎臟病等慢性病的人，症狀變嚴重時'],
+clinic: ['腹瀉超過一週，請到腸胃科門診'] },
+
+{ id: 'headache', label: '頭痛',
+intro: '急診評估目前沒有腦出血等危險原因的跡象。多數頭痛和睡眠、壓力、姿勢或偏頭痛有關。',
+sections: [
+{ title: '用藥', lines: ['止痛藥在剛開始痛時吃，效果最好。', '不要天天吃止痛藥。一個月吃超過 10 天，反而可能引起「藥物過度使用頭痛」。', '醫師有開偏頭痛的藥，照指示使用。'] },
+{ title: '生活調整', lines: ['睡眠規律、三餐定時，不要空腹，多喝水。', '少喝咖啡和酒。', '長時間看螢幕，每 30 到 60 分鐘起來休息一下；肩頸可以熱敷放鬆。', '頭痛時在安靜、光線柔和的地方休息。'] },
+{ title: '居家觀察', lines: ['寫頭痛日記：時間、位置、痛的程度、可能誘發的原因、吃了什麼藥、有沒有效。', '家裡有血壓計可以量血壓，回診時一起給醫師看。'] }
+],
+c119: ['突然發生、這輩子最劇烈的頭痛，像被雷打到一樣', '嘴歪、說話不清、單側手腳無力或麻', '意識改變或抽搐'],
+er: ['頭痛越來越嚴重，吃止痛藥也沒用', '發燒，合併脖子僵硬', '視力模糊、看東西重疊', '一直吐', '頭部撞到之後才開始頭痛', '懷孕或剛生產後出現新的頭痛', '50 歲以上，第一次出現這樣的頭痛'],
+clinic: ['頭痛反覆發作，請到神經內科門診', '血壓常常偏高，請到家醫科或心臟內科門診'] },
+
+{ id: 'dizzy', label: '頭暈',
+intro: '頭暈的原因很多，常見的有內耳不平衡（天旋地轉）、姿勢性低血壓、脫水等。急診評估目前沒有中風或心臟問題的跡象。',
+sections: [
+{ title: '用藥', lines: ['止暈藥可能讓人想睡，吃藥後不要開車或騎車。', '血壓藥照常吃。如果懷疑頭暈和血壓偏低有關，回診時跟醫師討論，不要自己停藥。'] },
+{ title: '避免跌倒', lines: ['起身三步驟：先坐起來，在床邊坐一下，再慢慢站起來。', '暈的時候馬上坐下或躺下。', '晚上開小夜燈，浴室放止滑墊。', '還沒改善前，不要開車、騎車或爬高。'] },
+{ title: '生活照顧', lines: ['多喝水，不要空腹。', '天旋地轉型的頭暈，發作時頭不要快速轉動；好轉後慢慢恢復日常活動，反而恢復得比較快。'] }
+],
+c119: ['嘴歪、說話不清、單側手腳無力或麻（請記下開始的時間）', '昏倒、叫不醒', '胸痛或呼吸困難'],
+er: ['走路不穩、站不住', '看東西重疊、視力模糊', '劇烈頭痛', '一直吐、無法進食', '心悸，心跳很快或很慢', '頭暈越來越嚴重，或持續沒有改善'],
+clinic: ['反覆發作，請到耳鼻喉科或神經內科門診', '回診時帶著血壓紀錄'] },
+
+{ id: 'chest', label: '胸痛胸悶',
+intro: '這次的心電圖、抽血等檢查，暫時排除了急性心肌梗塞等危險原因。但一次檢查不代表完全沒有問題，請照約定回診做進一步評估。',
+sections: [
+{ title: '用藥', lines: ['藥照時間吃，不要自己停藥。', '醫師有開舌下含片的話：胸痛時先坐下，含一顆在舌頭下面；5 分鐘沒有改善，請撥 119。'] },
+{ title: '生活調整', lines: ['回診前先避免劇烈運動和搬重物。', '戒菸，也避開二手菸。', '控制血壓、血糖和膽固醇。'] },
+{ title: '居家觀察', lines: ['再發作時記下時間、持續多久、當時在做什麼、休息後會不會好。', '家裡有血壓計，可以量血壓並記錄。'] }
+],
+c119: ['胸痛或胸悶超過 5 分鐘，休息也沒有緩解', '合併冒冷汗、呼吸困難、噁心或快要昏倒', '痛延伸到肩膀、手臂、下巴或背部', '突然撕裂般的胸痛或背痛', '心跳很快或很亂，合併頭暈或昏倒', '以上情況請等救護車，不要自己開車來急診'],
+er: ['胸悶比以前更常發作，或更容易發作（例如走一小段路就悶）', '咳嗽或深呼吸時胸痛加劇，合併發燒', '單腳腫痛，之後出現胸痛或喘'],
+clinic: ['心臟內科門診：[門診日期]', '回診時帶藥袋和血壓紀錄'] },
+
+{ id: 'resp', label: '咳嗽呼吸喘',
+intro: '多數咳嗽是病毒感染引起，可能要 2 到 3 週才會慢慢好。目前您的呼吸和血氧都在安全範圍。',
+sections: [
+{ title: '用藥', lines: ['咳嗽藥、化痰藥照指示吃。', '吸入劑：先搖勻、把氣吐完，按壓的同時深吸一口氣，閉氣約 10 秒。', '含類固醇的吸入劑用完要漱口。', '醫師開的「急救用」吸入劑，喘的時候先用，並記下使用次數。'] },
+{ title: '生活照顧', lines: ['多喝溫水，室內保持通風，空氣太乾可以用加濕器。', '戒菸，避開二手菸、燒香和燒金紙的煙。', '睡覺時把枕頭墊高一點。', '咳嗽戴口罩、勤洗手，避免傳染家人。'] },
+{ title: '居家觀察', lines: ['留意說話會不會喘、能不能說完一整句話。', '家裡有血氧機可以定時量，並記錄數值。', '留意痰的顏色和量。'] }
+],
+c119: ['喘到講不完一句話，或嘴唇、指甲發紫', '意識變差、叫不太醒', '大量咳血'],
+er: ['用了急救用吸入劑還是喘，或需要比平常更頻繁使用', '血氧機數值低於 [醫師交代的數值]', '躺不下去，要坐著才能呼吸', '高燒不退，或胸痛', '痰中帶血', '長輩精神變差、吃不下'],
+clinic: ['咳嗽超過 3 週，請到胸腔內科門診', '照約定時間回診'] },
+
+{ id: 'wound', label: '傷口縫合',
+intro: '傷口大約 1 到 2 週會癒合。照顧得好，可以減少感染，疤痕也會比較好看。',
+sections: [
+{ title: '換藥', lines: ['前 24 到 48 小時保持傷口乾燥。', '之後每天換藥一次，傷口弄濕或弄髒時也要換：先洗手，用生理食鹽水清潔，擦上藥膏，再蓋上紗布。', '可以淋浴，洗完把傷口擦乾再換藥；拆線前不要泡澡或游泳。', '不要自己剝痂。'] },
+{ title: '用藥', lines: ['有開抗生素的話，照天數吃完。', '止痛藥照指示吃。', '醫師說要追加破傷風疫苗的話，照時間施打。'] },
+{ title: '生活照顧', lines: ['把受傷的部位抬高，可以減少腫脹。', '避免會拉扯到傷口的動作。'] },
+{ title: '拆線', lines: ['一般臉部約 5 天，頭皮和身體約 7 到 10 天，關節附近約 10 到 14 天，以醫師交代為準。', '您的拆線時間與地點：[拆線日期與地點]。', '拆線後要防曬，減少疤痕顏色變深。'] }
+],
+c119: [],
+er: ['傷口越來越紅、腫、熱、痛，範圍擴大', '流膿或有異味', '發燒', '傷口裂開', '一直流血，用乾淨紗布壓 10 分鐘還止不住', '傷口以下發麻，或手指、腳趾不能動、顏色變白變紫'],
+clinic: ['照約定時間拆線', '臉部傷口在意疤痕，可以到整形外科門診追蹤'] },
+
+{ id: 'head', label: '頭部撞傷',
+intro: '這次評估（必要時加上電腦斷層）沒有發現需要立即處理的腦部出血。但少數人會在 24 到 48 小時後才出現症狀，回家後要有人陪同觀察。',
+sections: [
+{ title: '陪同觀察', lines: ['回家後 24 小時內，要有家人或朋友陪在身邊。', '可以正常睡覺；依醫師指示，由家人定時叫醒，確認叫得醒、說話正常。'] },
+{ title: '用藥', lines: ['頭痛用醫師開的止痛藥。', '不要喝酒，不要吃安眠藥或鎮靜藥。', '有吃抗凝血劑或抗血小板藥物的人，要更注意下方的警訊。'] },
+{ title: '生活照顧', lines: ['腫包可以冰敷，每次 15 到 20 分鐘，隔一層毛巾。', '前幾天少看手機和螢幕，多休息。', '避免劇烈運動和可能再撞到頭的活動；運動員要經醫師評估後才能回到球場。', '頭痛、頭暈、注意力不集中、睡不好等腦震盪症狀，可能持續幾天到幾週，多半會慢慢好轉。'] }
+],
+c119: ['叫不醒、意識不清', '抽搐', '單側手腳無力、說話不清'],
+er: ['頭痛越來越嚴重', '吐了兩次以上', '越來越想睡、混亂、認不得人、行為和平常不一樣', '視力模糊、看東西重疊', '耳朵或鼻子流出血水或清水', '走路不穩'],
+clinic: ['腦震盪症狀超過兩週沒改善，請到神經內科或神經外科門診'] },
+
+{ id: 'sprain', label: '扭傷挫傷',
+intro: 'X 光（如果有拍）沒有看到明顯骨折。但有些細小的骨折初期不容易看出來，一到兩週後仍然很痛，請回門診檢查。',
+sections: [
+{ title: '前 48 小時', lines: ['休息：受傷的地方先不要出力，必要時用拐杖。', '冰敷：每次 15 到 20 分鐘，隔一層毛巾，一天數次。', '加壓：用彈性繃帶包紮，但不要太緊，手指或腳趾要能動、顏色正常。', '抬高：躺著時把受傷的手腳墊高，高過心臟。'] },
+{ title: '48 小時後', lines: ['腫脹消了以後可以改熱敷。', '在不會很痛的範圍內慢慢活動關節，太久不動反而容易僵硬。'] },
+{ title: '用藥', lines: ['止痛消炎藥飯後吃。', '有胃潰瘍、腎臟病的人，吃之前先跟醫師或藥師確認。'] },
+{ title: '石膏或護木', lines: ['保持乾燥，洗澡時用塑膠袋包好。', '不要自己拆，也不要把東西伸進去抓癢。'] }
+],
+c119: [],
+er: ['腫和痛越來越嚴重', '受傷的手腳發麻、冰冷、發白或發紫', '石膏或護木裡面很緊、很痛', '完全不能出力或動不了'],
+clinic: ['一到兩週後還是痛到無法走路或使用，請到骨科門診', '照約定時間回診'] }
+];
+
+var pick='fever';
+var esc=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+var lines=function(a,cls){return a.map(function(l){return '<div class="ln"><i>·</i><span>'+esc(l)+'</span></div>'}).join('')};
+function render(){
+  var g=document.getElementById('grid');
+  g.innerHTML=EDU.map(function(e){return '<button type="button" data-id="'+e.id+'" aria-pressed="'+(e.id===pick)+'" class="'+(e.id===pick?'on':'')+'">'+esc(e.label)+'</button>'}).join('');
+  var s=EDU.filter(function(e){return e.id===pick})[0], o=document.getElementById('out');
+  if(!s){o.innerHTML='<div class="hint">點上方任一項，查看照護重點。</div>';return}
+  var h='<div class="col"><div class="card"><h2>'+esc(s.label)+'</h2><div class="ln" style="display:block">'+esc(s.intro)+'</div></div>';
+  s.sections.forEach(function(x){h+='<div class="card sec"><h3>'+esc(x.title)+'</h3>'+lines(x.lines)+'</div>'});
+  h+='<h4>什麼時候要再就醫？</h4>';
+  if(s.c119.length)h+='<div class="box b119"><b class="t">立即撥打 119，叫救護車</b>'+lines(s.c119)+'</div>';
+  if(s.er.length)h+='<div class="box ber"><b class="t">盡快回急診</b><div class="sub">自行前往，或請家人朋友陪同就可以，不需要叫救護車。</div>'+lines(s.er)+'</div>';
+  if(s.clinic.length)h+='<div class="box bcl"><b class="t">回門診追蹤</b>'+lines(s.clinic)+'</div>';
+  o.innerHTML=h+'</div>';
+}
+document.getElementById('grid').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;pick=(pick===b.dataset.id)?null:b.dataset.id;render()});
+render();
+</script>
+</body>
+</html>
